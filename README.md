@@ -31,6 +31,8 @@ finding records that and cites those exact bytes. At the newer commit `ed78e06` 
 reads `0.274` (now line 492), so TimelineXray marks the finding `STALE` instead of letting
 it quietly stay "true". Someone then re-reads both spans and decides.
 
+[Daily upstream observations](docs/daily/README.md) track changes between public snapshots.
+
 ## What you can ask it
 
 | Question | Command |

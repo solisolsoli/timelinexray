@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. Versions follow PEP 440.
 
 ### Added
 
+- [Daily public upstream observations](docs/daily/README.md) with a validated,
+  repeatable export of public commit IDs and change counts.
+
 - **Documentation in three depths.** A rewritten README (one-sentence purpose, a figure of
   the idea, a three-command quick start and real captured output, including a finding that
   turns `STALE` between `92f0918` and `ed78e06`), a documentation index (`docs/README.md`)
