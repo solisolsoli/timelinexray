@@ -23,6 +23,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 import weakref
 from pathlib import Path
 from types import TracebackType
@@ -194,19 +195,26 @@ class ReadSession:
 
     def __init__(self, index: CodeIndex) -> None:
         self._index = index
+        self._owner: threading.Thread | None = None
         self._db: sqlite3.Connection | None = None
         self._pins: dict[str, PinRecord] = {}
         self._finalizer: weakref.finalize | None = None
 
+    def _check_thread(self) -> None:
+        if self._owner is not None and self._owner is not threading.current_thread():
+            raise sqlite3.ProgrammingError("Use a read session only on its owning thread.")
+
     def _connection(self) -> sqlite3.Connection:
+        self._check_thread()
         if self._db is None:
-            db = open_for_read(self._index.root)
+            db = open_for_read(self._index.root, session=True)
             try:
                 if journal_mode(db) == "wal":
                     db.execute("BEGIN")  # a read snapshot; never blocks a writer in WAL mode
             except BaseException:
                 db.close()
                 raise
+            self._owner = threading.current_thread()
             self._db = db
             self._finalizer = weakref.finalize(self, db.close)
         return self._db
@@ -222,10 +230,12 @@ class ReadSession:
         return _query.file_symbols(db, pin, path)
 
     def close(self) -> None:
+        self._check_thread()
         if self._finalizer is not None:
             self._finalizer()
             self._finalizer = None
         self._db = None
+        self._owner = None
         self._pins.clear()
 
     def __enter__(self) -> ReadSession:

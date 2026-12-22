@@ -214,8 +214,14 @@ def _cmd_update(args: argparse.Namespace) -> int:
         export_dir=Path(args.export) if args.export is not None else None,
     )
     refresh = result.refresh
+    notes = []
+    if not args.no_memory and result.head and result.head == result.accepted and not result.exit_code:
+        from .analysis.source import Source
+        from .analysis_cli import save_handoff
+
+        notes = save_handoff(Source(store, result.head), "update")
     if args.json:
-        warnings = [e.message for e in result.events if e.severity == "attention"]
+        warnings = notes + [e.message for e in result.events if e.severity == "attention"]
         if refresh is not None and refresh.added:
             warnings.append(f"{len(refresh.added)} new review item(s) appeared: run txray "
                             "findings queue")
@@ -233,6 +239,12 @@ def _cmd_update(args: argparse.Namespace) -> int:
         f"previous   {result.previous or '-'}",
         f"accepted   {result.accepted or '-'}",
     ]
+    lines.extend(notes)
+    if "analysis" in result.status:
+        from .analysis.changes import describe
+
+        delta = result.status["analysis"]
+        lines.append("analysis   " + (describe(delta) if delta else "Comparison unavailable."))
     for name in result.written:
         lines.append(f"wrote      {Path(args.out) / name}")
     lines.append(f"status     {Path(args.out) / 'update-status.json'}")
@@ -361,4 +373,5 @@ def register(commands: Any, common: argparse.ArgumentParser) -> None:
                         help="then refresh the Context Layer notes in DIR (txray export "
                              "context-layer --out DIR: CURRENT findings only, same "
                              "destination rules, checked before the fetch)")
+    update.add_argument("--no-memory", action="store_true", help="skip refreshing local agent guides")
     update.set_defaults(handler=_cmd_update)

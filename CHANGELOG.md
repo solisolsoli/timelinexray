@@ -4,7 +4,19 @@ All notable changes to this project are recorded here. Versions follow PEP 440.
 
 ## [Unreleased]
 
+### Fixed
+
+- Read-only index sessions now release their SQLite connection safely if the last
+  reference disappears on another thread. Queries stay on the owning thread.
+
 ### Added
+
+- [Draft feedback and code questions](docs/analysis.md) with the `score_post` and
+  `ask_algorithm` MCP tools, `txray score`, `txray ask` and `txray memory`. The
+  `editorial-1` rubric accounts for observed media risks. The server stays read-only.
+- Accepted updates compare tracked ranking terms and visibility checks. The CLI
+  maintains paired local agent guides with bounded task history. The published MCP
+  snapshot now contains fifteen tools. Existing tool layouts and the wire limit remain intact.
 
 - [Daily public upstream observations](docs/daily/README.md) with a validated,
   repeatable export of public commit IDs and change counts.

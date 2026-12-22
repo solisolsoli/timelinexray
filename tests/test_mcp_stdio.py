@@ -91,6 +91,8 @@ class FixtureStdioTest(unittest.TestCase):
             "index_coverage": {"commit": commit, "include_files": True, "limit": 5},
             "get_param": {"commit": commit, "name": "ClickWeight"},
             "param_history": {"name": "ClickWeight"},
+            "ask_algorithm": {"commit": commit, "question": "What is the reply weight?"},
+            "score_post": {"commit": commit, "text": "A sample draft"},
         }
         self.assertEqual(list(calls), CODE_TOOLS)
         for number, (name, arguments) in enumerate(calls.items(), 10):

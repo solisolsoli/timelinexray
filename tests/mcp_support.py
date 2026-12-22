@@ -43,6 +43,8 @@ EXPECTED_TOOLS = [
     "index_coverage",
     "get_param",
     "param_history",
+    "ask_algorithm",
+    "score_post",
     "find_findings",
     "get_finding",
     "verify_claim",

@@ -322,6 +322,30 @@ class ReadSessionTests(unittest.TestCase):
             self.assertEqual(len(fresh.file_symbols(self.second, "src/plain.py")), 1)
             self.assertEqual(fresh.file_symbols(self.first, "src/plain.py"), before)
 
+    def test_release_from_another_thread_keeps_queries_owner_only(self) -> None:
+        import sqlite3
+        from threading import Thread
+        from unittest.mock import patch
+
+        sessions = [self.index.read_session()]
+        self.assertTrue(sessions[0].file_symbols(self.first, "src/plain.py"))
+        errors = []
+        unraisable = []
+
+        def release():
+            try:
+                sessions[0].file_symbols(self.first, "src/plain.py")
+            except sqlite3.ProgrammingError:
+                errors.append("owner required")
+            sessions.clear()  # last reference can disappear in a reader thread
+
+        with patch("sys.unraisablehook", lambda event: unraisable.append(str(event.exc_value))):
+            worker = Thread(target=release)
+            worker.start()
+            worker.join()
+        self.assertEqual(errors, ["owner required"])
+        self.assertEqual(unraisable, [])
+
     def test_closing_twice_and_reopening(self) -> None:
         session = self.index.read_session()
         session.close()

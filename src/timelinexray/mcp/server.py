@@ -93,6 +93,10 @@ SERVER_INFO = {
 }
 
 INSTRUCTIONS = (
+    "For draft feedback use score_post. Inspect media in the host, including every slide or "
+    "relevant video frame, and pass observations. Leave reviewed false if incomplete. "
+    "Give one rating and one concrete edit in the user's language. For code questions try "
+    "ask_algorithm. Use details for verification. Editorial scores are local judgments. "
     "Read-only evidence server for pinned commits of the public xai-org/x-algorithm "
     "repository. Start with list_commits or resolve_commit and manifest_summary; locate code "
     "with search_code or find_symbols; cite with read_span (commit, path, 1-based lines, span "

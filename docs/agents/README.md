@@ -1,5 +1,8 @@
 # Agent instruction templates
 
+For draft feedback in a working project, start with the [short project instructions](../analysis.md#first-run).
+Use the full research template when you also need to verify factual claims about the code.
+
 Templates for projects whose agents use TimelineXray through its read-only MCP server
 (`txray mcp serve`, see [../mcp.md](../mcp.md)). Replace `/path/to/timelinexray-store`
 with a snapshot store outside every agent working directory, so upstream files never enter

@@ -194,7 +194,7 @@ def open_for_write(root: Path) -> sqlite3.Connection:
     return connection
 
 
-def open_for_read(root: Path) -> sqlite3.Connection:
+def open_for_read(root: Path, *, session: bool = False) -> sqlite3.Connection:
     """Open the index database read-only; :class:`NotFound` if it does not exist yet.
 
     The connection never waits for a writer of a WAL-mode file and at most
@@ -204,7 +204,10 @@ def open_for_read(root: Path) -> sqlite3.Connection:
     if not path.is_file():
         raise NotFound(f"no code index at {path}; run: txray index <commit>")
     uri = "file:" + quote(str(path.resolve())) + "?mode=ro"
-    connection = sqlite3.connect(uri, uri=True, timeout=READ_BUSY_TIMEOUT)
+    # A ReadSession checks its own thread affinity. Only its finalizer may
+    # close this read-only connection on a different thread during collection.
+    connection = sqlite3.connect(uri, uri=True, timeout=READ_BUSY_TIMEOUT,
+                                 check_same_thread=not session)
     try:
         _check_fts5(connection)
         _check_version(connection, path)

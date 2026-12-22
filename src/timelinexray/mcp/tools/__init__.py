@@ -7,6 +7,7 @@ listed here in the order ``tools/list`` shows them:
 * :mod:`.code` - ``read_span``, ``search_code``, ``find_symbols``, ``index_coverage``;
 * :mod:`.params` - ``get_param``, ``param_history``: parameter declarations with their
   public defaults at a commit and over the pinned commits (P7 tools, since 0.9.0);
+* :mod:`.analysis` - ``ask_algorithm``, ``score_post`` over accepted pins,
 * :mod:`.findings` - ``find_findings``, ``get_finding``, ``verify_claim`` (Milestone 4b):
   read-only access to the findings ledger the operator configured;
 * :mod:`.stale` - ``stale_worklist``: the stale-review worklist of that ledger
@@ -25,7 +26,7 @@ package.
 
 from __future__ import annotations
 
-from . import code, findings, params, pins, stale
+from . import analysis, code, findings, params, pins, stale
 from .base import (
     ANNOTATIONS,
     OUTCOMES,
@@ -38,7 +39,7 @@ from .base import (
 )
 
 #: Tool modules in listing order.
-TOOL_MODULES = (pins, code, params, findings, stale)
+TOOL_MODULES = (pins, code, params, analysis, findings, stale)
 
 
 def build_registry() -> Registry:

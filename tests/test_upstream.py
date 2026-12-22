@@ -68,6 +68,22 @@ class UpstreamAcceptanceTest(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cls._tmp.cleanup()
 
+    def test_draft_example_and_provenance_at_setup_pin(self) -> None:
+        from timelinexray.analysis.answer import ask
+        from timelinexray.analysis.score import score
+        from timelinexray.analysis.source import Source, WEIGHTS
+
+        source = Source(self.store, UPSTREAM_COMMIT)
+        self.assertEqual([key for key in WEIGHTS if not source.weight(key)], ["post_video"])
+        args = dict(media="photo", reviewed=True, signals=["clear_focus", "second_read"])
+        first = score(source, text="Two moons.", **args)
+        second = score(source, text="Which moon will disappear when the window opens?", **args)
+        self.assertEqual((first["score"], second["score"]), (7.5, 8.25))
+        self.assertEqual(ask(source, "What about nudity?")["topic"], "visibility")
+        self.assertEqual(ask(source, "Nudity")["status"], "PARTIAL")
+        self.assertTrue(ask(source, "How are replies ranked?")["evidence"])
+        self.assertTrue(all(item["commit"] == UPSTREAM_COMMIT for item in second["evidence"]))
+
     def test_every_path_is_accounted_for(self) -> None:
         tree_paths = ls_tree_paths(UPSTREAM, UPSTREAM_COMMIT)
         self.assertEqual(len(tree_paths), EXPECTED_TOTAL)

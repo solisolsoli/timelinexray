@@ -2,21 +2,47 @@
 
 # TimelineXray
 
-**Read what X's published ranking code actually says, with every claim tied to the exact lines.**
+**Which draft would you post? Get a score out of ten, one reason and one edit.**
 
-A command-line tool and a read-only MCP server for researchers, journalists, developers and
-AI agents who study the open-source recommendation code in
+Compare drafts in your AI workspace and ask how X's ranking and visibility rules work.
+TimelineXray checks the published code in
 [`xai-org/x-algorithm`](https://github.com/xai-org/x-algorithm).
 
 [![ci](https://github.com/solisolsoli/timelinexray/actions/workflows/ci.yml/badge.svg)](https://github.com/solisolsoli/timelinexray/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.11 | 3.12 | 3.13](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](pyproject.toml)
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Theory and evidence](#theory-and-evidence) · [Documentation](docs/README.md) · [Limits](docs/limits.md)
+[Rate a draft](docs/analysis.md) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Theory and evidence](#theory-and-evidence) · [Documentation](docs/README.md) · [Limits](docs/limits.md)
 
 </div>
 
 Independent community analysis of publicly available source code. Not affiliated with or endorsed by X or xAI.
+
+## A second look
+
+Two captions for one photograph of a moon reflected in a window. The reviewer saw a
+clear subject and a visual puzzle in both versions.
+
+| Caption | Editorial score | What changes |
+| --- | ---: | --- |
+| Two moons. | **7.5/10** | Leaves the reflection for the viewer to discover. |
+| Which moon will disappear when the window opens? | **8.25/10** | Gives the viewer a specific question to answer. |
+
+The second caption gives the reader a reason to look back. Keep the first if you want the
+surprise to arrive without a hint. [Reproduce this comparison](docs/analysis.md#a-first-comparison).
+
+After setup, try the two new tools in any project with a compatible MCP client.
+
+- **`score_post`** rates a draft and explains the strongest opportunity or risk. A
+  vision-capable host inspects attachments first. If the review is incomplete, the score waits.
+- **`ask_algorithm`** answers questions about ranking, sensitive media and changes since the
+  last accepted update. Ask for details to see the source.
+
+TimelineXray sets the points. X's public code supplies checks on the signals behind them.
+The result cannot predict impressions or a live moderation decision.
+
+<details>
+<summary>How a source claim stays current</summary>
 
 <picture>
   <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="docs/img/overview-narrow-dark.svg">
@@ -31,12 +57,16 @@ finding records that and cites those exact bytes. At the newer commit `ed78e06` 
 reads `0.274` (now line 492), so TimelineXray marks the finding `STALE` instead of letting
 it quietly stay "true". Someone then re-reads both spans and decides.
 
+</details>
+
 [Daily upstream observations](docs/daily/README.md) track changes between public snapshots.
 
 ## What you can ask it
 
 | Question | Command |
 | --- | --- |
+| Which draft gives readers a reason to pause or share? | `txray score` |
+| How do visibility rules differ between search and discovery? | `txray ask` |
 | What do these lines say at this commit, exactly? | `txray show` |
 | Where is a name defined or mentioned? | `txray search`, `txray symbols` |
 | What is the public default of a parameter, and when did it change? | `txray param`, `txray param-history` |
@@ -44,8 +74,8 @@ it quietly stay "true". Someone then re-reads both spans and decides.
 | Which of my recorded claims still hold at the newest commit? | `txray findings reanchor`, `txray findings stale` |
 | Can my AI agent answer with citations instead of guesses? | `txray mcp serve` |
 
-Every answer names its commit. Every number is a **public default at that commit**,
-never a production value.
+Code answers identify the local snapshot. Numerical settings from the repository are
+**public defaults at that commit**. Draft points belong to the editorial rubric.
 
 ## Quick start
 
@@ -83,6 +113,19 @@ Anyone can reproduce the span hash with plain git: the bytes of lines 327-331 of
 hash to `b923bbcb...`. Other ways to install (`uv`, `pipx`, inspecting the script first) and
 uninstalling are in [docs/install.md](docs/install.md).
 
+### Rate a draft
+
+```sh
+txray update --out "$HOME/txray-reports"
+txray score "Which moon will disappear when the window opens?" \
+  --media photo --reviewed --signal clear_focus --signal second_read
+txray ask "How does sensitive media affect discovery?"
+txray setup --print-mcp-config json
+```
+
+Use `--reviewed` only after inspecting the media. Add `--details` for a breakdown.
+The [field guide](docs/analysis.md) covers text, images, video, agent memory and setup for a second brain.
+
 ## How it works
 
 <picture>
@@ -108,7 +151,7 @@ Five ideas carry the whole tool:
   newer commit is pinned it is re-checked: `CURRENT` if the cited bytes are still there,
   `STALE` if they changed, `UNVERIFIABLE` if they cannot be placed. Stale findings go to a
   re-review list; nothing is silently updated.
-- **A read-only MCP server.** Thirteen tools (`read_span`, `search_code`, `get_param`,
+- **A read-only MCP server.** Fifteen tools (`score_post`, `ask_algorithm`, `read_span`, `search_code`, `get_param`,
   `param_history`, `verify_claim`, `stale_worklist`, ...) let an AI agent cite instead of
   guess. The server never fetches and never writes.
 
@@ -165,9 +208,9 @@ listed as untested in the [client matrix](docs/mcp.md#client-matrix).
   experiment assignments, model weights, user data or request-time scores are in the
   repository, so none are in TimelineXray. The upstream README (at `77d431a`) says tunable
   values come from a configuration system and that experiments run on a share of traffic;
-  that is why every number is labelled a public default at a named commit.
-- **No reach prediction and no "algorithm score".** Nothing it computes predicts reach or
-  reconstructs a ranking.
+  that is why settings taken from code carry their commit and the public default label.
+- **Editorial ratings.** The score compares observed strengths and risks. Actual reach,
+  the production ranking and classifier output remain unknown.
 - **A matching hash is text identity, not truth.** The tool can show that bytes are
   unchanged; only a reviewer can say that a claim about them is right.
 - **Not an X API client, scraper or posting bot.** The only network access is `git fetch`
@@ -182,6 +225,9 @@ listed as untested in the [client matrix](docs/mcp.md#client-matrix).
 
 | Command | What it does |
 | --- | --- |
+| `txray score` | Rate text or reviewed media out of ten and get a concrete suggestion. |
+| `txray ask` | Ask about a signal, visibility condition or change between two snapshots. |
+| `txray memory` | Refresh the two private handoff guides or inspect them with `--no-memory`. |
 | `txray setup` | Pin and index a commit once (default: the tested commit), then print next steps and the agent connection line. |
 | `txray pin`, `manifest` | Pin a commit by full or short id; list every path with its class, hashes and licence files. |
 | `txray show` | Print an exact line span with blob and span SHA-256 and an anchor check (`--raw` for bytes only). |

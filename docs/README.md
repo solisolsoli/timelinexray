@@ -19,6 +19,7 @@ Independent community analysis of publicly available source code. Not affiliated
 | Page | For |
 | --- | --- |
 | [The project README](../README.md) | What it is, a quick start with real output, the main ideas in five bullets. |
+| [Rate a draft](analysis.md) | Compare posts, assess sensitive media and set up project memory. |
 | [Installing](install.md) | The installer and its options, `uv`/`pipx`, uninstalling, troubleshooting. |
 | [Agent templates](agents/README.md) | Connecting an AI agent through MCP, and the answer-or-abstain rules R1-R4. |
 
@@ -30,7 +31,7 @@ Independent community analysis of publicly available source code. Not affiliated
 | [Code index](code-index.md) | What is indexed, search, symbols, parameters, call candidates, measured sizes and timings. |
 | [Findings memory](findings-memory.md) | The full reference of the ledger: records, events, verification, re-anchoring, review, import. |
 | [Updates](updates.md) | `txray diff`, `digest` and `update`: the diff, every class rule, the digest, scheduling. |
-| [MCP server](mcp.md) | The thirteen tools, the result envelope, limits, security controls, the client matrix. |
+| [MCP server](mcp.md) | The fifteen tools, the result envelope, limits, security controls, the client matrix. |
 
 ## 3. Theory and evidence
 

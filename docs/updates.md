@@ -10,8 +10,14 @@ a commit object). Nothing is posted anywhere; digests are local files.
 txray diff   <old> <new> [--class C] [--json]
 txray digest <old> <new> [--out DIR] [--format md|json] [--ledger DIR] [--json]
 txray update --out DIR [--upstream URL] [--branch NAME] [--since COMMIT] [--ledger DIR]
-             [--reanchor] [--export DIR] [--json]
+             [--reanchor] [--export DIR] [--no-memory] [--json]
 ```
+
+Accepted forward changes include an `analysis` field in `update-status.json`. It separates
+paths touched from verified changes to tracked defaults and lists the visibility explanations
+that need review. If the comparison fails, the field is null and the notes explain how to retry.
+A later no-change check preserves the last pair for `txray ask "What changed?"`. Use
+`--no-memory` to skip the [local agent handoff](analysis.md#project-memory).
 
 All three take `--store DIR` and use the Milestone 1 exit codes (0 ok; 1 failed, not
 found, or attention needed; 2 invalid arguments; 3 network refused). `diff` and `digest`

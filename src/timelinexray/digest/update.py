@@ -355,6 +355,8 @@ def _finish(
     if observed:
         state["last_successful_observation_at"] = observed_at
         state["last_observed_head"] = result.head
+    if result.outcome == UPDATED and result.previous and result.accepted == result.head:
+        state["last_change"] = {"previous": result.previous, "head": result.head}
     _save_state(store, state)
     upstream = upstream_info(url)
     result.status = {
@@ -382,6 +384,15 @@ def _finish(
             "run (exit code 1): run txray findings queue.",
         ],
     }
+    if result.outcome == UPDATED and result.accepted == result.head and result.previous:
+        from ..analysis.changes import compare
+        from ..analysis.source import Source
+
+        try:
+            result.status["analysis"] = compare(Source(store, result.previous), Source(store, result.head))
+        except (TxrayError, OSError):
+            result.status["analysis"] = None
+            result.status["notes"].append("Comparison unavailable. Recheck with txray ask and --since.")
     out_dir.mkdir(exist_ok=True)
     text = json.dumps(result.status, indent=2, sort_keys=True, ensure_ascii=True) + "\n"
     atomic_write(out_dir / STATUS_FILE, text.encode("ascii"))
