@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import re
 import tomllib
 import unittest
+import xml.etree.ElementTree as ET
 
 from tests.support import REPO_ROOT
 
@@ -32,7 +34,8 @@ class NoticeTest(unittest.TestCase):
         for text in ("Apache License, Version 2.0", "SPDX-License-Identifier: Apache-2.0",
                      DISCLAIMER, "fetched at runtime", "it is not vendored",
                      "does not include or redistribute source code",
-                     "uses no X or xAI logos", "no third-party runtime dependencies"):
+                     "https://github.com/xai-org/x-algorithm", "docs/img/wordmark.svg",
+                     "grants no rights to reuse the X mark", "no third-party runtime dependencies"):
             with self.subTest(text=text):
                 self.assertIn(text, notice)
 
@@ -43,15 +46,30 @@ class NoticeTest(unittest.TestCase):
         self.assertEqual(project["dependencies"], [])
         self.assertIn("Apache License 2.0", (REPO_ROOT / "README.md").read_text("utf-8"))
 
-    def test_no_logos_or_other_image_assets(self) -> None:
-        """The only images are the project's own SVG diagrams in docs/img/ (no logos)."""
+    def test_official_mark_and_outlined_text_are_static(self) -> None:
+        root = ET.parse(FIGURES / "wordmark.svg").getroot()
+        self.assertEqual([e.tag.rsplit("}", 1)[-1] for e in root.iter()],
+                         ["svg", "title", "rect", "g", "path", "path", "path"])
+        self.assertEqual(root[1].get("fill"), "#000")
+        self.assertEqual(root[2].get("fill"), "#fff")
+        mark = root[2][1]
+        self.assertRegex(mark.get("transform"), r"^translate\([0-9.]+ [0-9.]+\) scale\([0-9.]+\)$")
+        self.assertEqual(hashlib.sha256(mark.get("d").encode("ascii")).hexdigest(),
+                         "d1c366ea06b8e2a33559059c127f65b375a7bb41dc203a2f10f26174d7ca7f6c")
+        for element in root.iter():
+            self.assertLessEqual(set(element.attrib), {"width", "height", "viewBox", "role",
+                                                      "aria-labelledby", "id", "fill", "transform", "d"})
+        self.assertIn('src="docs/img/wordmark.svg"', (REPO_ROOT / "README.md").read_text("utf-8"))
+
+    def test_images_limited_to_documentation_svg(self) -> None:
+        """Only generated diagrams and the static README wordmark are allowed."""
         images = [path for path in _tracked_like_files() if path.suffix.lower() in IMAGE_SUFFIXES]
         others = [str(path.relative_to(REPO_ROOT)) for path in images
                   if path.parent != FIGURES or path.suffix != ".svg"]
         self.assertEqual(others, [])
 
     def test_figures_are_generated_text_only_diagrams(self) -> None:
-        """Every figure is exactly what docs/img/src/make_figures.py writes, and is plain SVG:
+        """Diagrams must match the generator. All assets must be plain SVG with
         no script, embedded image, foreign object, link or external reference."""
         spec = importlib.util.spec_from_file_location("make_figures",
                                                       FIGURES / "src" / "make_figures.py")
@@ -59,10 +77,11 @@ class NoticeTest(unittest.TestCase):
         spec.loader.exec_module(module)
         expected = module.render_all()
         committed = {path.name: path.read_text("utf-8") for path in FIGURES.glob("*.svg")}
-        self.assertEqual(sorted(committed), sorted(expected))
-        for name, data in expected.items():
+        self.assertEqual(set(committed), {*expected, "wordmark.svg"})
+        for name, data in committed.items():
             with self.subTest(figure=name):
-                self.assertEqual(committed[name], data)
+                if name != "wordmark.svg":
+                    self.assertEqual(data, expected[name])
                 lowered = data.lower()
                 for forbidden in ("<script", "<image", "<foreignobject", "href", "<style",
                                   "@import", "logo"):

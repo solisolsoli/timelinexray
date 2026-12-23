@@ -6,7 +6,8 @@ on one screen. The underlying checks remain available when something looks surpr
 
 ## First run
 
-[Install the CLI](install.md), then run these commands from a terminal.
+[Connect your assistant with one command](install.md#connect-an-assistant) and skip
+to the account question below. For manual setup, [install the CLI](install.md) and run
 
 ```sh
 txray setup
@@ -18,7 +19,7 @@ Setup pins a tested snapshot. Update checks the allowlisted public repository an
 a new baseline or a forward change under the [update rules](updates.md). Review attention
 messages before relying on it. The last command prints the local stdio configuration.
 Use the printed executable and arguments in your MCP client. For Claude Code, omit
-`json` to print a registration command. The installer leaves client settings alone.
+`json` to print a registration command. This manual path leaves client settings alone.
 
 For an existing project, add the following guidance to its agent instructions once.
 

@@ -8,8 +8,8 @@
 #
 # Everything lives in functions and `main "$@"` is the last line, so a partially
 # downloaded script never runs. The installer never edits shell rc files, sends no
-# telemetry and uses the network only through the tool that installs the package spec
-# (uv, pipx, pip or git).
+# telemetry and changes client settings only with an explicit --connect target.
+# That mode also fetches public code via the normal txray update guard.
 
 set -eu
 
@@ -24,6 +24,7 @@ EX_GIT=13
 EX_TOOL=14
 EX_INSTALL=15
 EX_VERIFY=16
+EX_CONNECT=17
 
 say() {
     printf '%s\n' "$*"
@@ -57,6 +58,8 @@ Options:
   --ref REF                   git branch, tag or commit to install (default main)
   --source PATH               install from a local checkout directory or a wheel file
                               instead of GitHub (a wheel is installed without an index)
+  --connect CLIENT            prepare the public source and register codex or claude-code
+                              (json prints a local stdio config without changing clients)
   --uninstall                 remove what this installer installed
   --dry-run                   print every command and change nothing
   -h, --help                  show this help
@@ -74,7 +77,7 @@ git 2.38+. Windows is not supported.
 Exit codes: 0 success; 2 usage error; 10 unsupported OS; 11 Python missing or older than
 3.11; 12 no SQLite FTS5 trigram in the Python; 13 git missing or older than 2.38; 14 the
 requested install tool is missing; 15 the installation or the uninstall failed; 16 the installed txray did
-not run.
+not run; 17 MCP setup or registration failed.
 
 The installer never edits shell rc files. If the bin directory is not on PATH it prints
 the line to add.
@@ -110,6 +113,7 @@ parse_args() {
     METHOD=${TXRAY_INSTALL_METHOD:-auto}
     REF=${TXRAY_INSTALL_REF:-main}
     SOURCE=${TXRAY_INSTALL_SOURCE:-}
+    CONNECT=
     UNINSTALL=0
     DRY_RUN=0
     while [ $# -gt 0 ]; do
@@ -132,12 +136,29 @@ parse_args() {
                 shift 2
                 ;;
             --source=*) SOURCE=${1#--source=}; shift ;;
+            --connect|--connect=*)
+                [ -z "$CONNECT" ] || die "$EX_USAGE" "choose one --connect target per run"
+                case $1 in
+                    --connect)
+                        [ $# -ge 2 ] || die "$EX_USAGE" "--connect needs codex, claude-code or json"
+                        CONNECT=$2
+                        shift 2 ;;
+                    *) CONNECT=${1#--connect=}; shift ;;
+                esac
+                case $CONNECT in
+                    codex|claude-code|json) ;;
+                    *) die "$EX_USAGE" "--connect needs codex, claude-code or json" ;;
+                esac
+                ;;
             --uninstall) UNINSTALL=1; shift ;;
             --dry-run) DRY_RUN=1; shift ;;
             -h | --help) usage; exit 0 ;;
             *) die "$EX_USAGE" "unknown option: $1" "run 'sh install.sh --help' for the options" ;;
         esac
     done
+    if [ "$UNINSTALL" = 1 ] && [ -n "$CONNECT" ]; then
+        die "$EX_USAGE" "--connect cannot be combined with --uninstall"
+    fi
     case $METHOD in
         auto | uv | pipx | venv) ;;
         *) die "$EX_USAGE" "unknown method '$METHOD'" "use one of: auto, uv, pipx, venv" ;;
@@ -146,6 +167,9 @@ parse_args() {
     # HOME only provides the defaults of TXRAY_HOME and TXRAY_BIN_DIR
     if [ -z "${TXRAY_HOME:-}" ] || [ -z "${TXRAY_BIN_DIR:-}" ]; then
         [ -n "${HOME:-}" ] || die "$EX_USAGE" "HOME is not set" "set HOME, or set TXRAY_HOME and TXRAY_BIN_DIR"
+    fi
+    if [ -n "$CONNECT" ] && [ -z "${TXRAY_STORE:-}${XDG_CACHE_HOME:-}${HOME:-}" ]; then
+        die "$EX_USAGE" "set HOME, XDG_CACHE_HOME or TXRAY_STORE to locate the MCP cache"
     fi
     DATA_HOME=${TXRAY_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/timelinexray}
     VENV_BIN_DIR=${TXRAY_BIN_DIR:-$HOME/.local/bin}
@@ -367,12 +391,13 @@ do_install() {
 
 verify() {
     bindir=$(bin_dir_for "$METHOD")
+    case $bindir in /*) ;; *) bindir=$PWD/$bindir ;; esac
+    txray_bin=$bindir/txray
     if [ "$DRY_RUN" = 1 ]; then
         say "[dry-run] $bindir/txray --version"
         say "[dry-run] nothing was installed or changed"
         return 0
     fi
-    txray_bin=$bindir/txray
     [ -x "$txray_bin" ] || die "$EX_VERIFY" "the installation finished but $txray_bin does not exist" \
         "look for the txray command with: command -v txray"
     say "+ $txray_bin --version"
@@ -387,6 +412,7 @@ verify() {
         say "$bindir is not on your PATH. Add it (the installer never edits shell files):"
         say "  export PATH=\"$bindir:\$PATH\""
     fi
+    [ -z "$CONNECT" ] || return 0
     say ""
     say "TimelineXray is installed. Next step:"
     if "$txray_bin" setup --help >/dev/null 2>&1 </dev/null; then
@@ -466,15 +492,91 @@ do_uninstall() {
     fi
 }
 
+# -- opt-in MCP connection ----------------------------------------------------------
+
+check_client() {
+    case $CONNECT in
+        ""|json) return 0 ;;
+        codex) client=codex ;;
+        claude-code) client=claude ;;
+    esac
+    have "$client" || die "$EX_TOOL" "$client is not on PATH" "install it first or use --connect json"
+    [ "$DRY_RUN" = 0 ] || return 0
+    # Keep client output private. A configuration error must never count as an empty slot.
+    if response=$("$client" mcp get timelinexray </dev/null 2>&1); then
+        say "timelinexray is already registered in $client. No changes made."
+        say "To inspect it, run: $client mcp get timelinexray"
+        exit 0
+    fi
+    case $response in
+        *"No MCP server named 'timelinexray' found."*|*'No MCP server named "timelinexray".'*|\
+        *"No MCP server found with name: timelinexray"*) ;;
+        *) die "$EX_CONNECT" "could not safely check the existing $client configuration" \
+            "inspect it with '$client mcp get timelinexray' or use --connect json" ;;
+    esac
+}
+
+connect_client() {
+    [ -n "$CONNECT" ] || return 0
+    reports=$DATA_HOME/mcp-reports
+    store=${TXRAY_STORE:-${XDG_CACHE_HOME:-$HOME/.cache}/timelinexray}
+    case $store in
+        /*) ;;
+        '~'|'~/'*) store=${HOME:?set HOME to expand the cache path}${store#'~'} ;;
+        *) store=$PWD/$store ;;
+    esac
+    run mkdir -p "$DATA_HOME" || die "$EX_CONNECT" "could not prepare the reports directory"
+    run "$txray_bin" update --store "$store" --out "$reports" --no-memory ||
+        die "$EX_CONNECT" "public update needs attention. Client settings are unchanged."
+    pin='<accepted-commit>'
+    if [ "$DRY_RUN" = 0 ]; then
+        pin=$("$PYTHON" -I -c '
+import json, re, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    result = json.load(f)
+pin = result.get("accepted")
+if (not result.get("observation_succeeded") or result.get("head") != pin
+        or not re.fullmatch("[0-9a-f]{40}", pin or "") or pin in result.get("quarantined", [])):
+    sys.exit(1)
+print(pin)' "$reports/update-status.json" </dev/null) ||
+            die "$EX_CONNECT" "no verified update. Client settings are unchanged."
+    fi
+    run "$txray_bin" index "$pin" --store "$store" ||
+        die "$EX_CONNECT" "indexing failed. Client settings are unchanged."
+    case $CONNECT in
+        json)
+            if [ "$DRY_RUN" = 1 ]; then
+                run "$txray_bin" setup --store "$store" --print-mcp-config json
+            else
+                "$txray_bin" setup --store "$store" --print-mcp-config json </dev/null >&3 ||
+                    die "$EX_CONNECT" "could not print MCP settings"
+            fi
+            return 0 ;;
+        codex) set -- codex mcp add timelinexray ;;
+        claude-code) set -- claude mcp add --transport stdio --scope user timelinexray ;;
+    esac
+    run "$@" -- "$txray_bin" mcp serve --store "$store" ||
+        die "$EX_CONNECT" "registration failed. Check '$client mcp get timelinexray'."
+    [ "$DRY_RUN" = 0 ] || return 0
+    "$client" mcp get timelinexray >/dev/null 2>&1 </dev/null ||
+        die "$EX_CONNECT" "registration could not be verified. Check '$client mcp get timelinexray'."
+    say "Registered timelinexray in $client. Open a new session and ask how X ranks replies."
+}
+
 # -- main ----------------------------------------------------------------------------
 
 main() {
     parse_args "$@"
+    if [ "$CONNECT" = json ] && [ "$DRY_RUN" = 0 ]; then
+        # stdout is one pasteable JSON document. Keep the install progress on stderr.
+        exec 3>&1 1>&2
+    fi
     check_os
     if [ "$UNINSTALL" = 1 ]; then
         do_uninstall
         return 0
     fi
+    check_client
     find_python
     check_git
     resolve_source
@@ -484,6 +586,7 @@ main() {
     choose_method
     do_install
     verify
+    connect_client
 }
 
 main "$@"

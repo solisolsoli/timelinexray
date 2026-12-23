@@ -82,9 +82,20 @@ as a dependency, and keep every such integration off unless a user runs it.
   messages. Secrets are never written to disk by this project. Fixtures are synthetic.
   Repository content is English.
 - Legal: original code is Apache-2.0. Upstream source is fetched at runtime and never
-  vendored. Keep third-party notices. No X logos. The README and NOTICE carry this sentence:
+  vendored. Keep third-party notices. The sole authorized X mark appears in
+  `docs/img/wordmark.svg`. Keep its proportions and the separate trademark notice.
+  The README and NOTICE carry this sentence:
 
   Independent community analysis of publicly available source code. Not affiliated with or endorsed by X or xAI.
+
+## Connecting an assistant on request
+
+When asked to add this repository as a local MCP server, follow [the installer guide](docs/install.md#connect-an-assistant).
+Use `sh install.sh --connect codex` for Codex or `sh install.sh --connect claude-code`
+for Claude Code from a trusted checkout. Use `--connect json` for other local stdio
+hosts. Preserve existing connections. Check tool discovery after reconnecting and
+distinguish registration from a working tool call. Ask for the publishing account
+before the first draft. Installation requires no X credentials.
 
 ## Working in this repository
 
@@ -97,7 +108,7 @@ as a dependency, and keep every such integration off unless a user runs it.
   `fetch_test_upstream.py` (the upstream over https), `build_check.py` (setuptools from
   PyPI, isolated venv) and `ci_status.py` (the GitHub REST API; only as the release gate
   after an approved push; token only from `GITHUB_TOKEN`, never printed or written).
-- Users install with `install.sh` (`docs/install.md`) and run `txray setup` once (pin and
+- CLI users install with `install.sh` (`docs/install.md`) and run `txray setup` once (pin and
   index the tested commit, print next steps; `txray setup --print-mcp-config` prints the
   MCP connection line); neither changes the contract above.
 - Run `make lint test` before every commit and `make ci` before a release, with

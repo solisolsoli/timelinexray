@@ -143,7 +143,9 @@ The reasoning behind these limits is in [evidence-model.md](evidence-model.md) a
   and `param_history` are implemented with the limitations described above.
 - **Tested clients** (details in the client matrix of [mcp.md](mcp.md)): the test suite's
   own stdio client, and Claude Code 2.1.286 on macOS in print mode with the modern protocol
-  and the code tools only. The findings tools have not been run with a real client. Every
+  and the code tools only. Codex CLI 0.164 discovered all 16 tools on macOS. Claude Code
+  2.1.346 registration was checked separately. Neither new setup was tested with a model.
+  The findings tools have not been run with a real client. Every
   other client, including interactive Claude Code with a project `.mcp.json` and any
   client speaking only 2025-11-25, is **untested**; no compatibility is claimed for them.
 - Published output schemas in `tools/list` are relaxations of the strict schemas the server

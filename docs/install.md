@@ -6,6 +6,56 @@ needs, on Linux or macOS (Windows is not supported, see [limits](limits.md)):
 - Python 3.11 or newer whose SQLite has FTS5 with the trigram tokenizer (SQLite 3.34+);
 - git 2.38 or newer on `PATH`.
 
+## Connect an assistant
+
+Choose the installed client. Each command installs the CLI and connects a local,
+read-only MCP server called `timelinexray`. You can [inspect the script](#inspect-first)
+or use `sh install.sh --connect codex` from the repository root.
+
+**[Codex](https://developers.openai.com/codex/mcp/)**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/solisolsoli/timelinexray/main/install.sh | sh -s -- --connect codex
+```
+
+**[Claude Code](https://code.claude.com/docs/en/mcp)**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/solisolsoli/timelinexray/main/install.sh | sh -s -- --connect claude-code
+```
+
+**Other local stdio clients**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/solisolsoli/timelinexray/main/install.sh | sh -s -- --connect json
+```
+
+Copy the `timelinexray` entry into the client's `mcpServers` object, keeping
+any existing entries. Progress goes to stderr. Standard output contains the JSON
+alone. This option leaves client settings unchanged. A host that only accepts
+remote HTTP servers needs a different transport.
+
+### What changes
+
+- Codex uses its active client configuration. Claude Code uses user scope.
+  A matching server name stops the installer before it changes anything. If the
+  client cannot confirm an empty slot, inspect the configuration or use `json`.
+- The installer runs `txray update --no-memory` through the normal Git fetch guard,
+  checks the accepted revision and indexes it before registration. This requires
+  network access to [the public source](https://github.com/xai-org/x-algorithm)
+  even when installing a local wheel. No project agent files are written.
+- The client stores absolute paths to `txray` and the snapshot store (`TXRAY_STORE`
+  or the normal cache). Reports go in `mcp-reports` under `TXRAY_HOME`. The first
+  index can take a few minutes. Use `txray update --out "$HOME/txray-reports"`
+  to check for new revisions later. The MCP server never fetches updates itself.
+- Restart the assistant. Look for `ask_algorithm`, `score_post` and `analyze_account`
+  in the tool list. Ask how sensitive media affects discovery, then provide the
+  publishing handle when you want to compare drafts. No X password is needed.
+- To inspect the registration, run `codex mcp get timelinexray` or
+  `claude mcp get timelinexray`. To disconnect this entry, use
+  `codex mcp remove timelinexray` or `claude mcp remove --scope user timelinexray`.
+  Uninstalling the package alone leaves client configuration and your data in place.
+
 ## One command
 
 ```sh
@@ -38,6 +88,7 @@ download that is cut short does nothing.
 | `--method auto\|uv\|pipx\|venv` | `TXRAY_INSTALL_METHOD` | `auto` (default) uses `uv` if it is on `PATH`, else `pipx`, else a private venv |
 | `--ref REF` | `TXRAY_INSTALL_REF` | branch, tag or commit to install (default `main`) |
 | `--source PATH` | `TXRAY_INSTALL_SOURCE` | install a local checkout directory or a wheel file instead of GitHub; a wheel is installed without an index (offline) |
+| `--connect codex\|claude-code\|json` | | register one client or print a stdio configuration |
 | `--uninstall` | | remove what the installer installed |
 | `--dry-run` | | print every command and change nothing |
 | `--help` | | show the options and exit codes |
@@ -72,9 +123,10 @@ Installing from a directory builds the package, which downloads the build requir
 | 11 | Python missing or older than 3.11 |
 | 12 | no Python with SQLite FTS5 and the trigram tokenizer |
 | 13 | git missing or older than 2.38 |
-| 14 | the method you asked for (`uv`, `pipx`) is not on `PATH` |
+| 14 | the requested installer or MCP client is missing from `PATH` |
 | 15 | the installation command failed, or `--uninstall` could not remove a `uv` or `pipx` install (the failing tool is named; the other methods are still tried first) |
 | 16 | the installed `txray` is missing or does not run |
+| 17 | the public update, indexing, configuration check or registration failed |
 
 ## Alternatives without the script
 

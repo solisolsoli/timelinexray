@@ -11,6 +11,14 @@ All notable changes to this project are recorded here. Versions follow PEP 440.
 
 ### Added
 
+- Run `install.sh --connect codex` or `--connect claude-code` to prepare the
+  public source and register a local MCP server. `--connect json` prints settings
+  for other stdio clients. An existing entry is preserved.
+- The new [quick start](README.md#quick-start) includes a prompt for assistants,
+  a two-draft comparison and direct links to upstream revisions. Detailed CLI
+  examples now live in the [technical reference](REFERENCE.md). The wordmark
+  carries a separate [trademark notice](NOTICE).
+
 - Ask for the publishing account once in a connected assistant. `analyze_account`
   supports public profile samples, examples and approved CSV fields. `score_post`
   keeps the standalone score and reports account fit and a risk-aware combined rating.

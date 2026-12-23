@@ -22,8 +22,11 @@ no upstream source files.
 
 Names and marks
 ---------------
-"X" and "xAI" are used only to identify the public repository this tool analyses. This
-project uses no X or xAI logos or other brand assets and claims no affiliation.
+Upstream repository: https://github.com/xai-org/x-algorithm
+The X mark in docs/img/wordmark.svg belongs to X Corp. It comes from the X brand
+toolkit at https://about.x.com/en/who-we-are/brand-toolkit (logo.svg).
+The project license grants no rights to reuse the X mark. The surrounding lettering
+is set in Gilroy SemiBold and stored as outlines. No font file is distributed.
 
 Third-party software
 --------------------

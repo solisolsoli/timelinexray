@@ -8,10 +8,12 @@ install (a wheel into a venv, then ``--uninstall``) is part of ``scripts/build_c
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -447,6 +449,108 @@ class InstallScriptTest(unittest.TestCase):
                 self.assertIn("method: venv", proc.stdout)
 
     # -- the whole flow with a stub uv -----------------------------------------------
+
+    def client(self, tool: str, *, existing: bool = False, error: bool = False) -> None:
+        _executable(self.stubs / tool, f"""#!/bin/sh
+echo "{tool} $*" >> "{self.log}"
+case $2 in
+  get)
+    if [ -f "{self.tmp}/added" ] || [ "{existing}" = True ]; then echo private; exit 0; fi
+    if [ "{error}" = True ]; then echo private-error >&2; exit 1; fi
+    echo "Error: No MCP server named 'timelinexray' found." >&2
+    exit 1 ;;
+  add)
+    printf '%s\\n' "$@" > "{self.tmp}/added"
+    exit 0 ;;
+esac
+exit 2
+""")
+
+    def connect_tools(self) -> None:
+        self.healthy()
+        self.bindir = self.tmp / "tool bin"
+        self.bindir.mkdir()
+        _executable(self.stubs / "uv", f"""#!/bin/sh
+echo "uv $*" >> "{self.log}"
+if [ "$1 $2" = "tool dir" ]; then echo "{self.bindir}"; fi
+""")
+        _executable(self.bindir / "txray", f"""#!/bin/sh
+echo "txray $*" >> "{self.log}"
+case "$1" in
+  --version) echo "txray 1" ;;
+  update)
+    if [ "$FAIL" = update ]; then exit 1; fi
+    mkdir -p "$5"
+    echo '{{"observation_succeeded":true,"accepted":"{'a'*40}","head":"{'a'*40}"}}' > "$5/update-status.json"
+    if [ "$FAIL" = mismatch ]; then echo '{{}}' > "$5/update-status.json"; fi ;;
+  index) if [ "$FAIL" = index ]; then exit 1; fi ;;
+  setup) echo '{{"mcpServers":{{"timelinexray":{{}}}}}}' ;;
+esac
+""")
+        (self.stubs / "python3").unlink()
+        (self.stubs / "python3").symlink_to(sys.executable)
+
+    def test_connect_opt_in_and_preflight(self) -> None:
+        self.healthy()
+        self.uv()
+        for args in (("--connect",), ("--connect=",), ("--connect", "other"),
+                     ("--connect=codex", "--uninstall"), ("--connect=json", "--connect=codex")):
+            self.assertEqual(self.run_script(*args).returncode, 2)
+        self.assertEqual(self.run_script("--connect=codex").returncode, 14)
+        self.assertEqual(self.calls(), [])
+        self.client("codex", existing=True)
+        proc = self.run_script("--connect", "codex")
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("already registered", proc.stdout)
+        self.assertNotIn("private", proc.stdout + proc.stderr)
+        self.assertEqual(self.calls(), ["codex mcp get timelinexray"])
+        self.client("codex", error=True)
+        proc = self.run_script("--connect=codex")
+        self.assertEqual(proc.returncode, 17)
+        self.assertNotIn("private", proc.stdout + proc.stderr)
+        self.assertFalse(any("install" in line for line in self.calls()))
+
+    def test_connect_dry_run_does_not_contact_client(self) -> None:
+        self.healthy()
+        self.uv()
+        self.client("claude")
+        proc = self.run_script("--connect=claude-code", "--dry-run")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("claude mcp add --transport stdio --scope user timelinexray --", proc.stdout)
+        self.assertFalse(any(line.startswith("claude ") for line in self.calls()))
+
+    def test_connect_registers_absolute_arguments_after_update_and_index(self) -> None:
+        self.connect_tools()
+        for target, tool, flags in (("codex", "codex", []),
+                                    ("claude-code", "claude", ["--transport", "stdio", "--scope", "user"])):
+            with self.subTest(target=target):
+                self.client(tool)
+                proc = self.run_script("--connect", target, extra_env={"TXRAY_STORE": "my store"}, cwd=self.tmp)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                args = self.tmp / "added"
+                self.assertEqual(args.read_text("utf-8").splitlines(),
+                                 ["mcp", "add", *flags, "timelinexray", "--", str(self.bindir / "txray"),
+                                  "mcp", "serve", "--store", str(self.tmp / "my store")])
+                self.assertIn("--no-memory", self.calls()[-4])
+                self.assertIn("txray index " + "a"*40, self.calls()[-3])
+                self.assertEqual(self.calls()[-1], f"{tool} mcp get timelinexray")
+                args.unlink()
+
+    def test_connect_rejects_bad_update_or_index_before_registration(self) -> None:
+        self.connect_tools()
+        self.client("codex")
+        for failure in ("update", "mismatch", "index"):
+            proc = self.run_script("--connect=codex", extra_env={"FAIL": failure})
+            self.assertEqual(proc.returncode, 17, proc.stderr)
+        self.assertFalse((self.tmp / "added").exists())
+
+    def test_connect_json_has_clean_stdout(self) -> None:
+        self.connect_tools()
+        proc = self.run_script("--connect", "json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("timelinexray", json.loads(proc.stdout)["mcpServers"])
+        self.assertIn("--print-mcp-config json", self.calls()[-1])
+        self.assertFalse((self.tmp / "added").exists())
 
     def test_install_with_stub_uv_verifies_and_prints_next_steps(self) -> None:
         self.healthy()

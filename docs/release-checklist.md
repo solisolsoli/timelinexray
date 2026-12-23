@@ -368,11 +368,10 @@ unsupported numeric answers" is the abstention-accuracy row.
 
 - [x] `LICENSE` is the full Apache License 2.0 text (hash-checked); `NOTICE` states
       Apache-2.0, the non-affiliation sentence, runtime fetching without vendoring and the
-      absence of X logos; `pyproject.toml` declares `Apache-2.0` with both license files.
-- [x] No image assets in the repository; goldens are citations only (anchors <= 80
-      characters). (Since then: the project's own SVG diagrams in `docs/img/`, generated
-      from `docs/img/src/make_figures.py` and checked by `tests/test_licensing.py`; still no
-      logos and no other images.)
+      scope of trademark use. `pyproject.toml` declares `Apache-2.0` with both license files.
+- [x] Goldens contain only citations (anchors <= 80 characters). The only images
+      are the generated SVG diagrams and the static README wordmark in `docs/img/`.
+      `tests/test_licensing.py` checks the diagrams and the official mark separately.
 - [x] `docs/limits.md` lists every known limit; `SECURITY.md` states the threat model.
 - [x] README (status "public alpha", measured gate results), CHANGELOG, `AGENTS.md` = `CLAUDE.md` and
       `docs/architecture.md` describe 0.9.0.

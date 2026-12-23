@@ -72,7 +72,7 @@ stays in the record.
 
 ## A worked example on the real upstream
 
-Real output, in a store holding `92f0918` and `ed78e06` (see the [README](../README.md#how-it-works)
+Real output, in a store holding `92f0918` and `ed78e06` (see the [technical reference](../REFERENCE.md#how-it-works)
 for the commands that create the finding):
 
 ```console

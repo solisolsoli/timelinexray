@@ -332,4 +332,6 @@ produce that status.
 | Claude Code | 2.1.286, macOS | `claude -p ... --mcp-config FILE --strict-mcp-config --allowedTools ...` with an `mcpServers` stdio entry, `python3 -m timelinexray mcp serve --store DIR` and `PYTHONPATH` (the shape of `docs/agents/claude-code-source.mcp.json`) | The client probed with `server/discover` (2026-07-28), then `tools/list`, `tools/call list_commits`, `read_span`, `search_code`; answers matched direct queries | tested (print mode, modern protocol; code tools only - the findings tools have not been run with Claude Code) |
 | Claude Code, interactive, project `.mcp.json` | - | `docs/agents/claude-code.mcp.json` with an installed `txray` | not run (needs interactive approval and an installed entry point) | untested |
 | Any client speaking 2025-11-25 | - | - | Only the test suite's legacy session | untested with a real client |
-| OpenAI Codex CLI / IDE, ChatGPT, Cursor, others | - | - | not installed or not run | untested |
+| Codex CLI | 0.164, macOS | `--connect codex` with an isolated config and installed wheel | Registration, repeat install and discovery of all 16 tools via `mcpServerStatus/list` | discovery tested, model responses untested |
+| Claude Code | 2.1.346, macOS | `--connect claude-code` with an isolated user config | Verified registration and repeat install with `claude mcp get` | registration tested, interactive use untested |
+| Codex IDE, ChatGPT, Cursor, others | - | - | not run | untested |
