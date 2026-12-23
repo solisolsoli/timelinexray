@@ -31,7 +31,7 @@ Independent community analysis of publicly available source code. Not affiliated
 | [Code index](code-index.md) | What is indexed, search, symbols, parameters, call candidates, measured sizes and timings. |
 | [Findings memory](findings-memory.md) | The full reference of the ledger: records, events, verification, re-anchoring, review, import. |
 | [Updates](updates.md) | `txray diff`, `digest` and `update`: the diff, every class rule, the digest, scheduling. |
-| [MCP server](mcp.md) | The fifteen tools, the result envelope, limits, security controls, the client matrix. |
+| [MCP server](mcp.md) | The sixteen tools, the result envelope, limits, security controls, the client matrix. |
 
 ## 3. Theory and evidence
 

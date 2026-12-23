@@ -11,12 +11,19 @@ All notable changes to this project are recorded here. Versions follow PEP 440.
 
 ### Added
 
+- Ask for the publishing account once in a connected assistant. `analyze_account`
+  supports public profile samples, examples and approved CSV fields. `score_post`
+  keeps the standalone score and reports account fit and a risk-aware combined rating.
+- `txray brief` and accepted updates interpret positive, negative, zero and unresolved
+  terms. The daily workflow recomputes an English summary from both committed pins.
+  Updated Home and search evidence preserves historical comparisons. The six conditional
+  in-network terms require all reviewed definitions, bindings and uses to match.
 - [Draft feedback and code questions](docs/analysis.md) with the `score_post` and
   `ask_algorithm` MCP tools, `txray score`, `txray ask` and `txray memory`. The
   `editorial-1` rubric accounts for observed media risks. The server stays read-only.
 - Accepted updates compare tracked ranking terms and visibility checks. The CLI
   maintains paired local agent guides with bounded task history. The published MCP
-  snapshot now contains fifteen tools. Existing tool layouts and the wire limit remain intact.
+  snapshot now contains sixteen tools. The wire limit remains intact.
 
 - [Daily public upstream observations](docs/daily/README.md) with a validated,
   repeatable export of public commit IDs and change counts.

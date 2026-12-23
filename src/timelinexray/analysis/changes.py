@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 
 from ..errors import InvalidInput
+from .insights import interpret, overview
 from .rules import RULES, verified
 from .source import Source, WEIGHTS
 
@@ -51,7 +52,12 @@ def compare(before: Source, after: Source) -> dict:
         for checks in (previous, current):
             if key in checks:
                 spans.extend(checks[key][1])
+    info = interpret(after, before)
+    info["rules"] = {key: dict(previous=previous[key][0] if key in previous else None,
+                                current=current[key][0] if key in current else None)
+                     for key in sorted(set(added + revised + hold))}
     return dict(previous=before.commit, head=after.commit, changed_files=len(paths), areas=areas,
+                interpretation=info,
                 weight_changes=changes, review=hold, available=added, revised=revised,
                 evidence=after.evidence(spans), scope="Two snapshots. Public defaults only. "
                 "Trace coverage is not a change in enforcement.")
@@ -59,7 +65,7 @@ def compare(before: Source, after: Source) -> dict:
 
 def describe(delta: dict) -> str:
     if not delta["changed_files"]:
-        return "No source file differences between these snapshots."
+        return "No source file differences between these snapshots. " + overview(delta["interpretation"])
     counts = ", ".join(f"{k} {v}" for k, v in delta["areas"].items())
     lines = [f"{delta['changed_files']} changed paths ({counts})."]
     if delta["weight_changes"]:
@@ -70,6 +76,11 @@ def describe(delta: dict) -> str:
                          ("available", "Now traceable")):
         if delta[field]:
             lines.append(intro + " — " + ", ".join(delta[field]) + ".")
-    if not delta["weight_changes"] and not delta["review"] and not delta["revised"]:
-        lines.append("No verified shift in the tracked ranking terms.")
+    info = delta["interpretation"]
+    if info["terms"] and not delta["weight_changes"]:
+        lines.append(f"No default changed across {len(info['terms'])} verified additive terms.")
+    lines.extend(info["movements"])
+    for key in delta["revised"]:
+        lines.append(info["rules"][key]["current"])
+    lines.append(overview(info))
     return " ".join(lines)

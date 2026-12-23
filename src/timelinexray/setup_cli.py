@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from . import cli as _cli
+from .analysis.account import QUESTION
 from .diff.history import upstream_refs
 from .errors import InvalidInput, NotFound
 from .index import CodeIndex
@@ -197,6 +198,10 @@ def _cmd_setup(args: argparse.Namespace) -> int:
     lines.append("connect an agent (prints only; no client configuration is edited)")
     lines.append(f"  {mcp_line}")
     lines.append("  txray setup --print-mcp-config json   (an mcpServers snippet)")
+    lines.append("")
+    lines.append("First draft review in your connected assistant")
+    lines.append("  " + QUESTION)
+    lines.append("  The assistant checks public posts or asks for examples or a CSV.")
     lines.append("")
     lines.append("Numbers in the code are public defaults at the pinned commit, not "
                  "production values.")

@@ -344,7 +344,7 @@ def _cmd_show(args: argparse.Namespace) -> int:
 #: commands in ``txray --help``); the commands ``pin``, ``manifest`` and ``show`` live here.
 _COMMAND_MODULES: dict[str, tuple[str, ...]] = {
     "index_cli": ("index", "search", "symbols"),
-    "analysis_cli": ("ask", "score", "memory"),
+    "analysis_cli": ("brief", "ask", "score", "memory"),
     "params_cli": ("param", "param-history"),
     "findings_cli": ("findings",),
     "mcp_cli": ("mcp",),

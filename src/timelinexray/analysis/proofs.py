@@ -156,4 +156,91 @@ PROOFS = {
         "Box::new(PreviouslySeenPostsFilter)", 0, 1,
         "6d8ba7f8ca06f897d00a2104493349408eb7e1ff8006e123e9e0b607ee8165ef",
     ),
+    # Revised label helper and rule groups. Keep the earlier spans for historical pins.
+    "blur_v2": (
+        "visibility-filtering/rules/tweet_rules.rs",
+        "const NSFW_HIGH_PRECISION_BLUR_NUDITY", 2, 23,
+        "541e2af21bb1debed9dcbe095e4cb0ec1e99d333fa76c7d9aae4a2c86fac027b",
+    ),
+    "graphic_v2": (
+        "visibility-filtering/rules/tweet_rules.rs",
+        "const GORE_AND_VIOLENCE_HIGH_PRECISION_BLUR", 0, 9,
+        "d5e56b34d30d56ac54361efdd8e7bfc94b6d3e060b24f05ce591d7f551519b65",
+    ),
+    "home_v2": (
+        "visibility-filtering/rules/levels.rs",
+        "const TIMELINE_HOME:", 0, 13,
+        "efa2e0f1a77dd87a466c2900c3601e1969a1291192316e6c8086424e47525ebd",
+    ),
+    "oon_v2": (
+        "visibility-filtering/rules/levels.rs",
+        "const TIMELINE_HOME_RECOMMENDATIONS:", 0, 34,
+        "157df9023e0e15fbd1cfb067cc189fc2cd08d442e168c4a692b8ee8236a88899",
+    ),
+    "copy_v2": (
+        "visibility-filtering/rules/search_rules.rs",
+        "const COPYPASTA_SPAM_ALL_VIEWERS", 0, 14,
+        "264365d1058b3e1cefd37ae9fc42951573e25a8004b0b70e7506f4b442668e1e",
+    ),
+    "tabs_v2": (
+        "visibility-filtering/rules/levels.rs",
+        "const SEARCH_TOP:", 0, 45,
+        "6617450c23e5a91b8ae3f66dcb4001d4cbe11dcc6c841d31dc87a1ea501129c7",
+    ),
+    "post_v2": (
+        "visibility-filtering/rules/levels.rs",
+        "const SAFE_SEARCH_POST_DROPS", 18, 36,
+        "27605102c241fca7214fc040be3b5192374315edac8860c53c53913a04cd2d39",
+    ),
+    "nsfw_v2": (
+        "visibility-filtering/rules/search_rules.rs",
+        "const SAFE_SEARCH_NSFW_HIGH_PRECISION_DROP", 0, 41,
+        "8ef62436ede195064328719462911dd777c39637903ceeffd99899c1927fd7a0",
+    ),
+    "violence_v2": (
+        "visibility-filtering/rules/search_rules.rs",
+        "const SAFE_SEARCH_GORE_AND_VIOLENCE_HIGH_PRECISION_DROP", 0, 23,
+        "eabcf004704745b7002c5bc829575744f860e6dcefb30ea7e2892aae6ded9b71",
+    ),
+    "active_v2": (
+        "visibility-filtering/rules/search_rules.rs",
+        "const fn safe_search_tweet_label_drop", 0, 8,
+        "086c8b5bd95889aeed291792f9bc0e0363bd7be447da3411178dfa02487fc0fb",
+    ),
+    # Conditional in-network terms. Check routing, both bindings and defaults together.
+    "in_gate": (
+        "xai-value-model/scoring.rs",
+        "fn dormant_in_network_term(", 0, 11,
+        "c3a54384a898d7d14884c425999d64cd3e69e9bd3a72829f458dc32db47f6873",
+    ),
+    "in_product": (
+        "xai-value-model/scoring.rs",
+        "fn apply(", 0, 3,
+        "c4448fb06d939c50ab9991479c90b4b1c26fdaf0d57ecf7e89d4da07ac08dbae",
+    ),
+    "in_route": (
+        "xai-value-model/scoring.rs",
+        "let dormant =", 1, 2,
+        "5be698f0c6def4aadfc67728b590f1b2c031b8e6e5cea1b627006f6492daaa74",
+    ),
+    "in_terms": (
+        "xai-value-model/scoring.rs",
+        "scores.dormant_in_network_favorite_score,", 3, 42,
+        "d7e64c56bc16dd9a6452afdd3728a45c12062430dc1f03b95a597b4e6c8a7db1",
+    ),
+    "in_defaults": (
+        "vm-ranker/params.rs",
+        "DormantInNetworkFavoriteWeight,", 1, 36,
+        "11a3cacdf1beccfcee4d7c46d994304b39fdc760e1c2dab728ee3c92c5a82bf1",
+    ),
+    "in_binding": (
+        "vm-ranker/scoring/value_model.rs",
+        "dormant_in_network_favorite: params.get(", 0, 6,
+        "c7278fc1a937d79f3976cb2c887b7a97d6f5bd0a9dfd5ed6af7c03f8392fb2c8",
+    ),
+    "in_home": (
+        "home-mixer/scorers/value_model.rs",
+        "dormant_in_network_favorite: 0.0,", 0, 6,
+        "0b0f2975378acc28b3ecbbd60cd50c0750461f885ecfe518aa6580a04e90f3f7",
+    ),
 }

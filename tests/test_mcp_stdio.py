@@ -92,6 +92,7 @@ class FixtureStdioTest(unittest.TestCase):
             "get_param": {"commit": commit, "name": "ClickWeight"},
             "param_history": {"name": "ClickWeight"},
             "ask_algorithm": {"commit": commit, "question": "What is the reply weight?"},
+            "analyze_account": {},
             "score_post": {"commit": commit, "text": "A sample draft"},
         }
         self.assertEqual(list(calls), CODE_TOOLS)
@@ -103,7 +104,10 @@ class FixtureStdioTest(unittest.TestCase):
                 envelope = envelope_of(response, name)
                 self.assertIn(envelope["outcome"], ("OK", "INCOMPLETE"))
                 self.assertFalse(response["result"]["isError"])
-                if name not in ("list_commits", "param_history"):
+                if name == "analyze_account":
+                    self.assertIsNone(envelope["commit"])
+                    self.assertEqual(envelope["data"]["status"], "needs_account")
+                elif name not in ("list_commits", "param_history"):
                     self.assertEqual(envelope["commit"], commit)
                 elif name == "param_history":  # citations name their own commits
                     self.assertIsNone(envelope["commit"])

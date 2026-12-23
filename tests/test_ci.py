@@ -131,7 +131,14 @@ class WorkflowCheckTest(unittest.TestCase):
         text = WORKFLOW.read_text("utf-8")
         self.assertNotIn("actions/cache", text)
         self.assertNotIn("cache-hit", text)
-        self.assertNotIn("\n        if:", text)
+        steps = check_workflows._load_yaml(text)["jobs"]["ci"]["steps"]
+        conditional = [step for step in steps if "if" in step]
+        self.assertEqual(len(conditional), 1)
+        self.assertEqual(conditional[0]["run"], 'python scripts/daily_brief.py --ci >> "$GITHUB_STEP_SUMMARY"')
+        self.assertEqual(conditional[0]["if"], "github.event_name == 'push' && github.ref == 'refs/heads/main' "
+                         "&& matrix.os == 'ubuntu-latest' && matrix.python == '3.12'")
+        self.assertTrue(any("fetch_test_upstream.py" in step.get("run", "") and "if" not in step
+                            for step in steps))
         self.assertIn("    timeout-minutes: 20\n", text)
 
     def test_parity_with_the_makefile_and_contributing(self) -> None:

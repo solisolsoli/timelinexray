@@ -9,6 +9,7 @@ from ..index import CodeIndex
 from ..params import ParamResolver
 from ..textsafe import visible
 from .changes import compare, describe
+from .insights import NETWORK, SCOPE, evidence, interpret, network_terms, overview
 from .rules import verified
 from .score import fold
 from .source import Source, WEIGHTS
@@ -39,6 +40,11 @@ LIVE = re.compile(r"\b(shadowban\w*|how many (views|impressions|likes)|kac (kisi
                   r"go viral|viral olur\w*|guarantee\w*|will (my|this)|live (?:weight|value)|"
                   r"production (?:weight|value)|my (?:reach|rank|account)|kesin\w*|hesabim\w*|"
                   r"yuzde kac|probability|chance of|tutar mi|guncel canli)\b")
+DIRECTIONS = re.compile(
+    r"\b(reward\w*|penaliz\w*|penalis\w*|adds? points|subtracts? points|positive and negative|"
+    r"helps? or hurts?|scorecard|puan\w* (?:ver\w*|art\w*|eksil\w*|dus\w*|azal\w*|kazand\w*)|"
+    r"arti ve eksi|pozitif ve negatif|odullendir\w*|cezalandir\w*)\b"
+)
 UPDATE = re.compile(r"\b(updates?|changed|changes|did\b.{0,100}\bchange|latest news|new version|what.s new|"
                     r"degis(?:ti(?:ler|rildi\w*)?|mis\w*|iklik\w*|im\w*|en\w*)|guncelle\w*|yenilik\w*|son surum)\b"
                     r"|\b\w+weight change\b")
@@ -192,8 +198,9 @@ def ask(source: Source, question: str, before: Source | None = None) -> dict:
                           "Provide a previous pin with --since or run txray update.")
         else:
             delta = compare(before, source)
-            result.update(previous=before.commit, answer=describe(delta), evidence=delta["evidence"],
-                          limitation=delta["scope"] + " " + LIMITATION)
+            result.update(previous=before.commit, answer=describe(delta),
+                          evidence=delta["evidence"] + evidence(source),
+                          limitation=delta["scope"] + " " + SCOPE)
             if topics and not signals:
                 left, right = verified(before, set(topics)), verified(source, set(topics))
                 messages = []
@@ -215,8 +222,9 @@ def ask(source: Source, question: str, before: Source | None = None) -> dict:
             if signals:
                 old, new = before.weight(signals[0]), source.weight(signals[0])
                 if old and new:
+                    change = delta["interpretation"]["terms"][signals[0]]["movement"]
                     result["answer"] = (f"{new.name} public default {old.literal} → {new.literal}. "
-                                        "This comparison covers the named additive term.")
+                                        f"Movement for this additive term — {change}.")
                     result["evidence"] = (before.evidence(list(old.spans)) +
                                           source.evidence(list(new.spans)))
                     result["evidence_class"] = "PARAM_DEFAULT"
@@ -224,6 +232,16 @@ def ask(source: Source, question: str, before: Source | None = None) -> dict:
                     result.update(status="NOT_FOUND", evidence=[], answer=(
                         "A complete ranking path is missing at one or both endpoints. "
                         "No numeric comparison is established."))
+    elif re.search(r"\b(dormant\w*|in.network terms|ag ici sinyal\w*)\b", q):
+        spans = network_terms(source)
+        result.update(topic="ranking", answer=NETWORK if spans else "In-network terms need verification.",
+                      status="PARTIAL" if spans else "NOT_FOUND", evidence=source.evidence(spans),
+                      evidence_class="PARAM_DEFAULT", limitation=SCOPE)
+    elif DIRECTIONS.search(q) and not signals and not topics:
+        info = interpret(source)
+        result.update(topic="ranking", answer=overview(info), evidence=evidence(source),
+                      status="PARTIAL" if info["terms"] else "NOT_FOUND",
+                      evidence_class="PARAM_DEFAULT", limitation=SCOPE)
     elif EDITORIAL.search(q) and not set(topics).difference({"video"}):
         answer, spans = _editorial(source, q)
         result.update(topic="editorial", answer=answer, evidence=source.evidence(spans),

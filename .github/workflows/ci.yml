@@ -59,3 +59,6 @@ jobs:
         env:
           TXRAY_TEST_UPSTREAM: ${{ runner.temp }}/x-algorithm-upstream
         run: make ci
+      - name: Interpret the latest committed daily observation
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        run: python scripts/daily_brief.py --ci >> "$GITHUB_STEP_SUMMARY"

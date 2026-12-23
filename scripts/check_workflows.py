@@ -48,6 +48,7 @@ ALLOWED_EVENTS = {"push", "pull_request", "workflow_dispatch", "schedule"}
 OPERATING_SYSTEMS = ["ubuntu-latest", "macos-latest"]
 PREFLIGHT = "python scripts/check_sqlite.py"
 SETUP_COMMANDS = (re.compile(r'^python scripts/fetch_test_upstream\.py "\$RUNNER_TEMP/[A-Za-z0-9_.-]+"$'),
+                  re.compile("^" + re.escape('python scripts/daily_brief.py --ci >> "$GITHUB_STEP_SUMMARY"') + "$"),
                   re.compile("^" + re.escape(PREFLIGHT) + "$"))
 INJECTION = re.compile(r"\$\{\{\s*github\.(event|head_ref)")
 

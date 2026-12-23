@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
+from ..analysis.account import Profile
 from ..errors import InvalidInput, TxrayError
 from ..index import CodeIndex, Generation
 from ..index.schema import INDEX_SCHEMA_VERSION
@@ -89,6 +90,7 @@ class ToolContext:
         self.store = SnapshotStore(guard.root)
         self.index = CodeIndex(self.store)
         self._key = secrets.token_bytes(32)
+        self.profiles: dict[bytes, Profile] = {}  # Aggregate features for this stdio process only.
         self.deadline = float("inf")
         self.max_response_bytes = max_response_bytes
 

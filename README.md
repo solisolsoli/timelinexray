@@ -2,7 +2,7 @@
 
 # TimelineXray
 
-**Which draft would you post? Get a score out of ten, one reason and one edit.**
+**Which draft fits your account? Compare two scores and see what changed in X’s code.**
 
 Compare drafts in your AI workspace and ask how X's ranking and visibility rules work.
 TimelineXray checks the published code in
@@ -31,12 +31,27 @@ clear subject and a visual puzzle in both versions.
 The second caption gives the reader a reason to look back. Keep the first if you want the
 surprise to arrive without a hint. [Reproduce this comparison](docs/analysis.md#a-first-comparison).
 
-After setup, try the two new tools in any project with a compatible MCP client.
+Ask the connected assistant **“Which draft would you publish on my account, and why?”**
+It asks for the publishing handle or public profile link and looks at recent original
+posts. If the profile is unavailable, supply examples or a CSV of public posts.
+
+| Score out of ten | What it tells you |
+| --- | --- |
+| Algorithm fit | Which observed strengths and risks the published code supports. |
+| Account fit | How closely the draft matches recurring topics, format, length and style. |
+| Combined | How the recommendation changes with a representative sample. Risk penalties stay in full. |
+
+- **`analyze_account`** builds a temporary profile from examples in the connected assistant.
+  The [account guide](docs/analysis.md#account-fit) explains the sample size and weights.
 
 - **`score_post`** rates a draft and explains the strongest opportunity or risk. A
   vision-capable host inspects attachments first. If the review is incomplete, the score waits.
 - **`ask_algorithm`** answers questions about ranking, sensitive media and changes since the
   last accepted update. Ask for details to see the source.
+
+Run `txray brief` for signals with positive, negative or zero base weights, changes
+since the previous version and ideas to test. The [daily series](docs/daily/README.md)
+feeds a fresh analysis in the [GitHub Actions summary](https://github.com/solisolsoli/timelinexray/actions/workflows/ci.yml).
 
 TimelineXray sets the points. X's public code supplies checks on the signals behind them.
 The result cannot predict impressions or a live moderation decision.
@@ -151,7 +166,7 @@ Five ideas carry the whole tool:
   newer commit is pinned it is re-checked: `CURRENT` if the cited bytes are still there,
   `STALE` if they changed, `UNVERIFIABLE` if they cannot be placed. Stale findings go to a
   re-review list; nothing is silently updated.
-- **A read-only MCP server.** Fifteen tools (`score_post`, `ask_algorithm`, `read_span`, `search_code`, `get_param`,
+- **A read-only MCP server.** Sixteen tools (`analyze_account`, `score_post`, `ask_algorithm`, `read_span`, `search_code`, `get_param`,
   `param_history`, `verify_claim`, `stale_worklist`, ...) let an AI agent cite instead of
   guess. The server never fetches and never writes.
 

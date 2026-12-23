@@ -194,7 +194,7 @@ def score(source: Source, *, text: str = "", media: str = "none", reviewed: bool
             result["limitations"].append("Several risks observed. Only the strongest media penalty counts.")
         result["limitations"].append("Visual observations supplied by the caller. No platform label inferred.")
     elif not supplied:
-        result["limitations"].append("Text-only cues. Audience fit and visual quality are unknown.")
+        result["limitations"].append("Text-only cues. Visual quality is unknown.")
     # Require a working source trace even for a baseline. No evidence-free 10/10.
     reference = source.weight("dwell") or source.weight("favorite")
     if not reference or float(reference.literal) <= 0:

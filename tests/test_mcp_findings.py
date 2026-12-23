@@ -737,9 +737,9 @@ class LedgerAccessTest(unittest.TestCase):
             # 0.11.0, about 33.1 KB after the lean envelope and tighter descriptions
             listed = json.loads(line)["result"]["tools"]
             added = sum(len(json.dumps(t, separators=(",", ":")).encode()) + 1 for t in listed
-                        if t["name"] in ("score_post", "ask_algorithm"))
+                        if t["name"] in ("score_post", "ask_algorithm", "analyze_account"))
             self.assertLess(len(line) - added, 34_000)
-            self.assertLess(len(line), 40_000)
+            self.assertLess(len(line), 43_000)
             self.assertEqual([tool["name"] for tool in listed], EXPECTED_TOOLS)
 
     def test_the_findings_tools_are_read_only_public_code_tools(self) -> None:

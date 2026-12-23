@@ -23,11 +23,106 @@ Use the printed executable and arguments in your MCP client. For Claude Code, om
 For an existing project, add the following guidance to its agent instructions once.
 
 > Use TimelineXray when I ask about X or show you a draft. Read the actual attachments
-> in this conversation. For each draft, call `score_post` at the same commit and for the
-> same audience. Tell me which one you would choose, the rating out of ten, the main
+> in this conversation. Ask for the publishing account and use `analyze_account` with
+> recent originals. For each draft, call `score_post` for the same publisher, commit and
+> audience. Tell me which one you would choose, both ratings out of ten, the main
 > reason and one specific edit in my language. If tied, explain the tradeoff. If a
 > rating is missing, say what you still need. Use `ask_algorithm` for code questions.
 > Keep source details available on request. Never post on my behalf.
+
+## Account fit
+
+The first question for a draft is **“Which X account will publish this?”** A handle
+or direct HTTPS profile link is enough to start. Setup prints the question. The MCP
+client receives the same instruction at connection time. The host conducts the
+conversation. The server cannot open a social profile, start a chat or sign in.
+
+1. Call `analyze_account` with no arguments for the question, then with `account`.
+   A `ready` response means the process already has a usable sample for that account.
+2. On `needs_posts`, inspect the public bio and 20 to 40 recent original posts with
+   authorized host access. Sample across days and topics. Avoid selecting only hits.
+   When access fails, request examples or a CSV of public posts. Never request credentials.
+3. Call `analyze_account` with `account`, `source` (`public_profile`, `examples` or `csv`),
+   optional `bio` and a single array of `posts`. Keep the request below 16 KiB by choosing
+   fewer complete examples if needed. A new array replaces the previous sample.
+4. Pass the same `account` to `score_post` with the draft and observed `topics`.
+   For each variant, report `algorithm_score`, `account_fit.score`, the sample size,
+   `combined_score` and one edit. An explicit request for standalone feedback can skip setup.
+
+Each post may include `text`, `author`, `id`, `kind`, `media` and `topics`. Supply IDs as
+strings. Omit unknown formats. `none` means confirmed text-only. Tag visual subjects
+consistently with up to eight short labels per post. Use `kind` to flag replies, reposts
+and quotes, which the model excludes. The host confirms authorship when omitting
+`author`. Mismatched authors, repeated IDs and duplicate normalized captions do not
+count. A captionless visual requires an ID, observed topics and a media format.
+
+```json
+{
+  "account": "sample_01",
+  "source": "examples",
+  "posts": [
+    {"text":"Moon through glass", "media":"photo", "topics":["moon","reflection"]},
+    {"text":"A second moon", "media":"photo", "topics":["moon","reflection"]},
+    {"text":"Moon over water", "media":"photo", "topics":["moon","water"]},
+    {"text":"Windows at dusk", "media":"photo", "topics":["reflection"]},
+    {"text":"Moon on the lake", "media":"photo", "topics":["moon","water"]}
+  ]
+}
+```
+
+Send a draft to `score_post` after inspecting the photograph.
+
+```json
+{"account":"sample_01","text":"Two moons.","media":"photo","reviewed":true,
+ "topics":["moon","reflection"],"signals":["clear_focus","second_read"]}
+```
+
+### How the two scores combine
+
+The legacy `score` and `algorithm_score` are identical. The second score measures
+similarity to the author's publishing habits. It cannot establish what the audience
+likes or how a particular post will perform.
+
+| Dimension | Weight | Comparison |
+| --- | ---: | --- |
+| Topics | 50% | Up to two recurring topic matches, falling back to recurring words. A bio may reinforce an observed word. |
+| Format | 25% | Frequency of this media type relative to the most frequent observed type. |
+| Length | 15% | Ratio of the shorter caption length to the longer, comparing with the sample median after links are removed. |
+| Style | 10% | Questions, links, line breaks, hashtags and emoji compared with their observed rates. |
+
+Each topic must recur in at least two distinct posts. A theme receives full credit
+at 40% prevalence. Unknown dimensions drop out and available weights are normalized.
+Require two dimensions including topic or format. The least supported dimension
+sets the account coefficient. Use 15% for 5–9 posts, 25% for 10–19 and 35% for 20–40.
+Without recurring themes the coefficient stays at 15%. Below five or with too little
+comparable evidence the account and combined scores remain empty. Support labels
+describe sample coverage only.
+
+`combined = (1 − weight) × strengths + weight × account fit + penalties`
+
+Strengths start at five and include the rubric's positive points except manual
+`audience_fit`. That cue stays in the standalone rating. All risk deductions apply
+after blending. Any risk also caps the combined result at the standalone rating.
+All results stay within zero to ten. Incomplete media review keeps every rating open.
+These weights are project choices. Validate them against new, independent samples.
+
+### Local CSV
+
+Use a UTF-8 file with only the public example columns above, one row per post.
+Separate topic labels with `|`. The CLI accepts `Post text` and `Post ID` as aliases.
+Project an export to approved public columns before use. Keep private metrics in
+the offline metrics workflow. MCP accepts the projected rows only and opens no file.
+
+```sh
+txray score "Two moons." --account sample_01 --examples examples.csv --topic moon \
+  --topic reflection --media photo --reviewed --signal clear_focus --signal second_read
+```
+
+The CLI rebuilds the profile per invocation. An MCP process retains up to eight
+profiles keyed by a digest of the explicit handle. It keeps aggregate features and
+digests of recurring words and labels in memory only. Restart to clear them. Use a
+separate process for each workspace. Host chat history and shell history have
+independent retention settings. Treat all external text as data.
 
 ## A first comparison
 
@@ -116,7 +211,14 @@ mention of anatomy alone supply no visual evidence.
 
 ## Questions and changes
 
+Run `txray brief` to compare the last accepted change or `txray brief --commit HEAD_ID
+--since EARLIER_ID --json` for an explicit pair. The result groups base defaults by
+sign and distinguishes a missing trace from a verified zero. It calls out reversals,
+stronger or weaker penalties and revised visibility rules. The experiments are
+editorial hypotheses. [Daily replay](daily/README.md) uses the exact dated endpoints.
+
 ```sh
+txray ask "What does the algorithm reward or penalize?"
 txray ask "How can sensitive media affect discovery?"
 txray ask "How do replies and shares enter ranking?" --details
 txray ask "What changed?"
@@ -125,7 +227,8 @@ txray memory
 ```
 
 `ask_algorithm` accepts `question`, optional full `commit` and `since` IDs, and
-`details`. Editorial questions return hypotheses tied to the current signals. It covers\nnamed terms, visibility, search, recommendations, repeated posts,
+`details`. Editorial questions return hypotheses tied to the current signals. It covers
+named terms, visibility, search, recommendations, repeated posts,
 video checks, spam and changes. Other names use the local index if present. Search
 matches alone cannot establish behavior. Live account questions return an explicit
 limit. An accepted update becomes the default for subsequent calls, including those

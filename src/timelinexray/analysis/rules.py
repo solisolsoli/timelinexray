@@ -60,6 +60,19 @@ RULES = (
 )
 
 
+# A changed group must match its complete reviewed chain. Never combine an
+# earlier search condition with a new registration just because both exist.
+_REPLACED = {name.removesuffix("_v2") for name in PROOFS if name.endswith("_v2")}
+_SEARCH = ("Safe search defaults on if viewer identity or preference is absent. "
+           "The post-label helper can hide matching posts from non-authors who use safe search. "
+           "That helper has no exception for queries limited to one author.")
+RULES += tuple(
+    Rule(rule.key, _SEARCH if rule.key == "search" else rule.statement,
+         tuple(f"{name}_v2" if name in _REPLACED else name for name in rule.requires))
+    for rule in RULES if _REPLACED.intersection(rule.requires)
+)
+
+
 def _locate(source: Source, name: str) -> SpanRead | None:
     path, anchor, offset, count, digest = PROOFS[name]
     lines = source.text(path).split("\n")

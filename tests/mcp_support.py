@@ -44,6 +44,7 @@ EXPECTED_TOOLS = [
     "get_param",
     "param_history",
     "ask_algorithm",
+    "analyze_account",
     "score_post",
     "find_findings",
     "get_finding",
