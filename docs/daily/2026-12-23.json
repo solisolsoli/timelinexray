@@ -1,0 +1,22 @@
+{
+  "branch": "main",
+  "classified_items": {
+    "model-config": 114,
+    "parameter-default": 26,
+    "registration": 7,
+    "scoring-logic": 35,
+    "test-only": 224,
+    "unknown": 548,
+    "visibility-rule": 1
+  },
+  "commits_since_previous": 1,
+  "day_utc": "2026-12-23",
+  "evidence": "SUPPORTED",
+  "evidence_class": "CODE",
+  "head": "7e15606a396122627075f34345461fa9090c8ac2",
+  "previous": "706805eb64838b32149655d53aad106794f71122",
+  "schema": "timelinexray/daily/v1",
+  "scope": "public-repository-observation",
+  "source": "https://github.com/xai-org/x-algorithm/commit/7e15606a396122627075f34345461fa9090c8ac2",
+  "upstream": "xai-org/x-algorithm"
+}
