@@ -222,10 +222,11 @@ The reasoning behind these limits is in [evidence-model.md](evidence-model.md) a
   fetch. `make ci` additionally builds the package in an isolated virtual environment that
   downloads the build requirement (`setuptools>=77`) from PyPI; that is a development step,
   not something the tool does.
-- The GitHub Actions workflow is checked statically (`scripts/check_workflows.py`), runs
-  locally with `make ci`, and **runs on GitHub-hosted runners** (Linux x64 and macOS arm64,
-  Python 3.11 to 3.13) on every push and pull request and weekly; its first green run was
-  on 2026-10-02. Only these two operating systems and architectures are tested.
+- The GitHub Actions workflow is checked statically (`scripts/check_workflows.py`)
+  and **runs on GitHub-hosted runners**. Its first green run was on 2026-10-02.
+  Pushes, pull requests and manual runs cover Linux x64 and macOS x64. Weekly
+  runs cover Linux x64 and macOS arm64. Both matrices run `make ci` for Python
+  3.11, 3.12 and 3.13. Apple Silicon results apply to the commit tested that week.
   `scripts/ci_status.py` is the release gate; of several runs of one workflow on a commit it
   counts only the latest (FA-017). The runners' Python builds differ: SQLite 3.45.1 to
   3.50.4 at the first runs, and the Ubuntu build is compiled so that GLOB and LIKE never

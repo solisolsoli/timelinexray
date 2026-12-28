@@ -4,7 +4,8 @@
 # with the trigram tokenizer, which the code index needs, and prints the Python, SQLite and
 # git versions. The clone takes a few seconds and always runs (no cache: a shared cache key
 # raced between jobs, and a cache hit would skip the integrity checks of the fetch script).
-# A weekly scheduled run catches drift of the runner image, Python, SQLite or git.
+# Use the Intel pool for routine macOS jobs. The weekly run checks Apple Silicon
+# separately so a push cannot cancel that architecture's only scheduled run.
 #
 # Written in the strict block-style YAML subset of timelinexray.findings.yamlsub, so that
 # scripts/check_workflows.py reads it with the project's own reader. Every third-party
@@ -24,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -37,7 +38,7 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
-          - macos-latest
+          - ${{ github.event_name == 'schedule' && 'macos-latest' || 'macos-26-intel' }}
         python:
           - "3.11"
           - "3.12"

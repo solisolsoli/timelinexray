@@ -20,8 +20,9 @@ that subset) and checked:
   command;
 * every job runs the SQLite preflight ``python scripts/check_sqlite.py`` (FTS5 with the
   trigram tokenizer, FA-023) before ``make ci``, so an unsuitable runner fails in seconds;
-* the matrix covers ``ubuntu-latest`` and ``macos-latest`` and exactly the Python versions
-  that ``pyproject.toml`` declares (classifiers), whose lowest equals ``requires-python``;
+* the matrix pairs Ubuntu and macOS (Intel for routine runs, Apple Silicon weekly)
+  with every Python version that ``pyproject.toml`` declares (classifiers), whose
+  lowest equals ``requires-python``;
 * parity: the ``ci`` target of the Makefile has exactly the documented ``# ci-steps:``
   list as its prerequisites (after ``pycheck``), and ``CONTRIBUTING.md`` documents the same
   steps.
@@ -45,7 +46,10 @@ ROOT = Path(__file__).resolve().parent.parent
 PINNED = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[A-Za-z0-9_./-]+)?@[0-9a-f]{40}$")
 TAG_COMMENT = re.compile(r"#\s*v[0-9]+(\.[0-9]+)*")
 ALLOWED_EVENTS = {"push", "pull_request", "workflow_dispatch", "schedule"}
-OPERATING_SYSTEMS = ["ubuntu-latest", "macos-latest"]
+OPERATING_SYSTEMS = [
+    "ubuntu-latest",
+    "${{ github.event_name == 'schedule' && 'macos-latest' || 'macos-26-intel' }}",
+]
 PREFLIGHT = "python scripts/check_sqlite.py"
 SETUP_COMMANDS = (re.compile(r'^python scripts/fetch_test_upstream\.py "\$RUNNER_TEMP/[A-Za-z0-9_.-]+"$'),
                   re.compile("^" + re.escape('python scripts/daily_brief.py --ci >> "$GITHUB_STEP_SUMMARY"') + "$"),
@@ -125,7 +129,12 @@ def check_workflow(name: str, text: str, versions: list[str], minimum: str) -> l
         timeout = job.get("timeout-minutes")
         if not (isinstance(timeout, str) and timeout.isdigit() and 1 <= int(timeout) <= 360):
             problem(f"{where}: timeout-minutes (1-360) is required")
+        if job.get("runs-on") != "${{ matrix.os }}":
+            problem(f"{where}: runs-on must use the OS from the matrix")
         matrix = (job.get("strategy") or {}).get("matrix") or {}
+        if not isinstance(matrix, dict) or set(matrix) != {"os", "python"}:
+            problem(f"{where}: matrix must cover the full os and python product")
+            continue
         if matrix.get("os") != OPERATING_SYSTEMS:
             problem(f"{where}: matrix os must be {OPERATING_SYSTEMS}, got {matrix.get('os')}")
         if matrix.get("python") != versions:

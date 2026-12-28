@@ -77,7 +77,10 @@ wheel, and installs the wheel into a second, fresh environment with `--no-index`
   `schedule` triggers (the weekly scheduled run, Mondays 05:17 UTC, catches drift of the
   runner image, Python, SQLite or git; `pull_request_target`, `workflow_run` and every other
   event stay refused). `scripts/check_workflows.py` enforces all of this.
-- The matrix is Linux and macOS times the Python versions declared in `pyproject.toml`.
+- Every run pairs Ubuntu and macOS with all three Python versions in `pyproject.toml`.
+  Pushes, pull requests and manual runs use `macos-26-intel`. The Monday run uses
+  `macos-latest` (Apple Silicon). Each event has its own concurrency group so a push
+  cannot cancel the weekly check.
 
 ## Release gate
 

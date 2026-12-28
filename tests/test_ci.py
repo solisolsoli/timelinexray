@@ -83,6 +83,29 @@ class WorkflowCheckTest(unittest.TestCase):
                                     self.root / "pyproject.toml")
         self.assertTrue(any("must equal the declared versions" in p for p in found))
 
+    def test_six_checks_use_intel_on_push_and_apple_silicon_weekly(self) -> None:
+        workflow = check_workflows._load_yaml(self.text)
+        job = workflow["jobs"]["ci"]
+        matrix = job["strategy"]["matrix"]
+        self.assertEqual(job["runs-on"], "${{ matrix.os }}")
+        self.assertEqual(matrix["os"], [
+            "ubuntu-latest",
+            "${{ github.event_name == 'schedule' && 'macos-latest' || 'macos-26-intel' }}",
+        ])
+        self.assertEqual(set(matrix), {"os", "python"})
+        self.assertEqual(len(matrix["os"]) * len(matrix["python"]), 6)
+        self.assertIn("${{ github.event_name }}", workflow["concurrency"]["group"])
+
+    def test_checker_rejects_runner_drift_and_missing_combinations(self) -> None:
+        for old, new in [
+            ("'macos-26-intel'", "'macos-latest'"),
+            ("'macos-latest'", "'macos-26-intel'"),
+            ("runs-on: ${{ matrix.os }}", "runs-on: ubuntu-latest"),
+            ("      matrix:\n", "      matrix:\n        exclude:\n          - python: '3.12'\n"),
+        ]:
+            with self.subTest(change=new):
+                self.assertTrue(self.problems_after(old, new))
+
     def test_every_rule_catches_its_violation(self) -> None:
         checkout = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
         cases = {
@@ -103,11 +126,11 @@ class WorkflowCheckTest(unittest.TestCase):
             "event text is interpolated": (
                 'run: python scripts/fetch_test_upstream.py "$RUNNER_TEMP/x-algorithm-upstream"',
                 "run: echo ${{ github.event.pull_request.title }}"),
-            "matrix os must be": ("          - macos-latest\n", ""),
+            "matrix os must be": ("          - ubuntu-latest\n", ""),
             "SQLite preflight": ("        run: python scripts/check_sqlite.py\n",
                                  "        run: make ci\n"),
-            "not in the strict YAML subset": ("          - ubuntu-latest\n          - macos-latest",
-                                              "          [ubuntu-latest, macos-latest]"),
+            "not in the strict YAML subset": ("          - ubuntu-latest\n",
+                                              "          [ubuntu-latest]\n"),
         }
         for expected, (old, new) in cases.items():
             with self.subTest(rule=expected):

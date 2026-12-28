@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. Versions follow PEP 440.
 
 ### Fixed
 
+- Moved routine macOS checks to Intel runners after repeated Apple Silicon queue
+  cancellations. Weekly checks retain Apple Silicon coverage in a separate
+  concurrency group. All six OS and Python combinations still run on each event.
 - Read-only index sessions now release their SQLite connection safely if the last
   reference disappears on another thread. Queries stay on the owning thread.
 
